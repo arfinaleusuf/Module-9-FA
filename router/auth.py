@@ -13,7 +13,7 @@ from jose import jwt,JWTError
 router = APIRouter()
 
 bcrypt_context = CryptContext(schemes=['bcrypt'], deprecated='auto')
-OAuth2_bearer = OAuth2AuthorizationCodeBearer(tokenUrl='token')
+OAuth2_bearer = OAuth2AuthorizationCodeBearer(tokenUrl='login')
 
 SECRET_KEY = '6a1c71aa7ffc910afb747733a5be5ec7ecba014ee944ec281d956b7103f58a26'
 AGORITHM = 'HS256'

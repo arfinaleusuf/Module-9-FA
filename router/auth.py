@@ -1,5 +1,6 @@
 from fastapi import FastAPI, APIRouter,Depends
 from sqlalchemy.orm import Session
+from datetime import timedelta, datetime, timezone
 from pydantic import BaseModel
 from models import Users
 from fastapi.responses import JSONResponse
@@ -7,10 +8,14 @@ from passlib.context import CryptContext
 from typing import Annotated
 from database import SessionLocal
 from fastapi.security import OAuth2PasswordRequestForm
+from jose import jwt
 
 router = APIRouter()
 
 bcrypt_context = CryptContext(schemes=['bcrypt'], deprecated='auto')
+
+SECRET_KEY = '6a1c71aa7ffc910afb747733a5be5ec7ecba014ee944ec281d956b7103f58a26'
+AGORITHM = 'HS256'
 
 class CreateUsers(BaseModel):
     email : str
@@ -26,9 +31,15 @@ def authenticate_user(username, password, db):
             return False
         
         if bcrypt_context.verify(password, user.hash_password):
-            return True
+            return user
         else:
             return False
+
+def create_access_token(username: str, user_id: int, expires_delta : timedelta):
+    encode = {'sub':username, 'id': user_id}
+    expires = datetime.now(timezone.utc) + expires_delta
+    encode.update({'exp': expires})
+    return jwt.encode(encode, SECRET_KEY, algorithm=AGORITHM)
 
 def get_db():
     db = SessionLocal()
@@ -60,7 +71,8 @@ def login_user(db : db_dependency, form_data: Annotated[OAuth2PasswordRequestFor
 
     user = authenticate_user(form_data.username, form_data.password, db)
 
-    if user == True:
-        return "Authenticate User"
-    else:
-        return"Failed Authentication"
+    if not user:
+        return "Faild authentication"
+
+    token = create_access_token(user.username, user.id, timedelta(minutes=30))
+    return token

@@ -75,4 +75,4 @@ def login_user(db : db_dependency, form_data: Annotated[OAuth2PasswordRequestFor
         return "Faild authentication"
 
     token = create_access_token(user.username, user.id, timedelta(minutes=30))
-    return token
+    return {'access_token': token, 'token_type': 'bearer'}

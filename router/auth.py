@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter,Depends
+from fastapi import FastAPI, APIRouter,Depends, HTTPException
 from sqlalchemy.orm import Session
 from datetime import timedelta, datetime, timezone
 from pydantic import BaseModel
@@ -7,12 +7,13 @@ from fastapi.responses import JSONResponse
 from passlib.context import CryptContext
 from typing import Annotated
 from database import SessionLocal
-from fastapi.security import OAuth2PasswordRequestForm
-from jose import jwt
+from fastapi.security import OAuth2PasswordRequestForm, OAuth2AuthorizationCodeBearer
+from jose import jwt,JWTError
 
 router = APIRouter()
 
 bcrypt_context = CryptContext(schemes=['bcrypt'], deprecated='auto')
+OAuth2_bearer = OAuth2AuthorizationCodeBearer(tokenUrl='token')
 
 SECRET_KEY = '6a1c71aa7ffc910afb747733a5be5ec7ecba014ee944ec281d956b7103f58a26'
 AGORITHM = 'HS256'
@@ -40,6 +41,18 @@ def create_access_token(username: str, user_id: int, expires_delta : timedelta):
     expires = datetime.now(timezone.utc) + expires_delta
     encode.update({'exp': expires})
     return jwt.encode(encode, SECRET_KEY, algorithm=AGORITHM)
+
+def get_current_user(token: Annotated[str, Depends(OAuth2_bearer)]):
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[AGORITHM])
+        username: str = payload.get('sub')
+        user_id: int = payload.get('id')
+        if username is None or user_id is None:
+            raise HTTPException(status_code=404, detail='User not Found')
+        return{'username': username,'id': user_id}
+    except:
+        raise HTTPException(status_code=404, detail='User not Found')
+
 
 def get_db():
     db = SessionLocal()
